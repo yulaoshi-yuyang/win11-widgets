@@ -579,6 +579,39 @@
       </div>
     </div>
     <div class="settings-section">
+      <div class="settings-section-title">安全设置 <span id="vault-status" style="font-weight: normal; text-transform: none;">未启用</span></div>
+      
+      <div id="vault-setup-section">
+        <div class="settings-input-group">
+          <label class="settings-input-label" for="vault-setup-password">设置主密码</label>
+          <input type="password" class="settings-input" id="vault-setup-password" placeholder="输入密码以启用加密保护" />
+        </div>
+        <button class="settings-btn" onclick="handleSetupPassword()">启用加密保护</button>
+        <div class="settings-hint">
+          启用后，所有 API Key 将使用 AES-256 加密存储，防止本地明文泄露
+        </div>
+      </div>
+      
+      <div id="vault-password-section" style="display: none;">
+        <div class="settings-input-group">
+          <label class="settings-input-label" for="vault-unlock-password">输入主密码解锁</label>
+          <input type="password" class="settings-input" id="vault-unlock-password" placeholder="输入密码查看/修改密钥" onkeydown="if(event.key==='Enter')handleUnlock()" />
+        </div>
+        <button class="settings-btn" onclick="handleUnlock()">解锁</button>
+      </div>
+      
+      <div id="vault-manage-section" style="display: none;">
+        <div class="settings-input-group">
+          <label class="settings-input-label" for="vault-autolock">自动锁定时间（分钟）</label>
+          <input type="number" class="settings-input" id="vault-autolock" min="1" max="60" value="5" onchange="handleAutoLockChange(this.value)" />
+        </div>
+        <div style="display: flex; gap: 8px;">
+          <button class="settings-btn secondary" onclick="lockVault()">立即锁定</button>
+          <button class="settings-btn danger" onclick="handleRemoveVault()">关闭加密</button>
+        </div>
+      </div>
+    </div>
+    <div class="settings-section">
       <div class="settings-section-title">组件管理</div>
       <div class="widget-toggle" data-widget="weather" onclick="toggleWidget('weather')">
         <div class="widget-toggle-info">
@@ -794,6 +827,245 @@
       lastUpdate: 0
     };
 
+    const cryptoUtils = {
+      async deriveKey(password, salt) {
+        const encoder = new TextEncoder();
+        const keyMaterial = await crypto.subtle.importKey(
+          'raw', encoder.encode(password),
+          { name: 'PBKDF2' }, false,
+          ['deriveKey']
+        );
+        return crypto.subtle.deriveKey(
+          {
+            name: 'PBKDF2',
+            salt: salt,
+            iterations: 100000,
+            hash: 'SHA-256'
+          },
+          keyMaterial,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['encrypt', 'decrypt']
+        );
+      },
+      
+      async encrypt(plaintext, password) {
+        const encoder = new TextEncoder();
+        const salt = crypto.getRandomValues(new Uint8Array(16));
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const key = await this.deriveKey(password, salt);
+        const encrypted = await crypto.subtle.encrypt(
+          { name: 'AES-GCM', iv: iv },
+          key,
+          encoder.encode(plaintext)
+        );
+        const combined = new Uint8Array(salt.length + iv.length + encrypted.byteLength);
+        combined.set(salt, 0);
+        combined.set(iv, salt.length);
+        combined.set(new Uint8Array(encrypted), salt.length + iv.length);
+        return btoa(String.fromCharCode(...combined));
+      },
+      
+      async decrypt(ciphertext, password) {
+        try {
+          const decoder = new TextDecoder();
+          const data = Uint8Array.from(atob(ciphertext), c => c.charCodeAt(0));
+          const salt = data.slice(0, 16);
+          const iv = data.slice(16, 28);
+          const encrypted = data.slice(28);
+          const key = await this.deriveKey(password, salt);
+          const decrypted = await crypto.subtle.decrypt(
+            { name: 'AES-GCM', iv: iv },
+            key,
+            encrypted
+          );
+          return decoder.decode(decrypted);
+        } catch (e) {
+          return null;
+        }
+      },
+      
+      async hashPassword(password) {
+        const encoder = new TextEncoder();
+        const data = encoder.encode(password + 'widget_salt_v1');
+        const hash = await crypto.subtle.digest('SHA-256', data);
+        return btoa(String.fromCharCode(...new Uint8Array(hash)));
+      }
+    };
+
+    let vaultState = {
+      isLocked: true,
+      masterPassword: null,
+      autoLockTimer: null,
+      autoLockMinutes: 5
+    };
+
+    function loadVaultConfig() {
+      try {
+        const saved = localStorage.getItem('vaultConfig');
+        if (saved) {
+          return JSON.parse(saved);
+        }
+      } catch (e) {
+        console.log('Failed to load vault config');
+      }
+      return { passwordHash: null, autoLockMinutes: 5, enabled: false };
+    }
+
+    function saveVaultConfig(config) {
+      try {
+        localStorage.setItem('vaultConfig', JSON.stringify(config));
+      } catch (e) {
+        console.log('Failed to save vault config');
+      }
+    }
+
+    let vaultConfig = loadVaultConfig();
+
+    async function setMasterPassword(password) {
+      const hash = await cryptoUtils.hashPassword(password);
+      vaultConfig.passwordHash = hash;
+      vaultConfig.enabled = true;
+      saveVaultConfig(vaultConfig);
+      
+      if (weatherConfig.sources) {
+        Object.keys(weatherConfig.sources).forEach(key => {
+          if (weatherConfig.sources[key].apiKey && !weatherConfig.sources[key].apiKey.startsWith('ENC:')) {
+            encryptAllApiKeys(password);
+          }
+        });
+      }
+      
+      vaultState.isLocked = false;
+      vaultState.masterPassword = password;
+      startAutoLockTimer();
+      updateVaultUI();
+    }
+
+    async function verifyPassword(password) {
+      const hash = await cryptoUtils.hashPassword(password);
+      return hash === vaultConfig.passwordHash;
+    }
+
+    async function unlockVault(password) {
+      const valid = await verifyPassword(password);
+      if (valid) {
+        vaultState.isLocked = false;
+        vaultState.masterPassword = password;
+        startAutoLockTimer();
+        updateVaultUI();
+        decryptAllApiKeys(password);
+        weatherData.lastUpdate = 0;
+        updateWeather();
+        return true;
+      }
+      return false;
+    }
+
+    function lockVault() {
+      vaultState.isLocked = true;
+      vaultState.masterPassword = null;
+      if (vaultState.autoLockTimer) {
+        clearTimeout(vaultState.autoLockTimer);
+        vaultState.autoLockTimer = null;
+      }
+      updateVaultUI();
+    }
+
+    function startAutoLockTimer() {
+      if (vaultState.autoLockTimer) {
+        clearTimeout(vaultState.autoLockTimer);
+      }
+      vaultState.autoLockTimer = setTimeout(() => {
+        lockVault();
+      }, (vaultConfig.autoLockMinutes || 5) * 60 * 1000);
+    }
+
+    function resetAutoLockTimer() {
+      if (!vaultState.isLocked && vaultConfig.enabled) {
+        startAutoLockTimer();
+      }
+    }
+
+    async function encryptAllApiKeys(password) {
+      if (!weatherConfig.sources) return;
+      for (const key of Object.keys(weatherConfig.sources)) {
+        const source = weatherConfig.sources[key];
+        if (source.apiKey && !source.apiKey.startsWith('ENC:')) {
+          source.apiKey = 'ENC:' + await cryptoUtils.encrypt(source.apiKey, password);
+        }
+      }
+      saveWeatherConfig(weatherConfig);
+    }
+
+    async function decryptAllApiKeys(password) {
+      if (!weatherConfig.sources) return;
+      for (const key of Object.keys(weatherConfig.sources)) {
+        const source = weatherConfig.sources[key];
+        if (source.apiKey && source.apiKey.startsWith('ENC:')) {
+          const decrypted = await cryptoUtils.decrypt(source.apiKey.slice(4), password);
+          if (decrypted !== null) {
+            source._decryptedKey = decrypted;
+          }
+        } else if (source.apiKey) {
+          source._decryptedKey = source.apiKey;
+        }
+      }
+    }
+
+    function getApiKey(source) {
+      if (!weatherConfig.sources?.[source]) return '';
+      const s = weatherConfig.sources[source];
+      if (s._decryptedKey) return s._decryptedKey;
+      if (s.apiKey && !s.apiKey.startsWith('ENC:')) return s.apiKey;
+      return '';
+    }
+
+    function updateVaultUI() {
+      const statusEl = document.getElementById('vault-status');
+      const toggleBtn = document.getElementById('vault-toggle-btn');
+      const passwordSection = document.getElementById('vault-password-section');
+      const setupSection = document.getElementById('vault-setup-section');
+      
+      if (statusEl) {
+        if (vaultConfig.enabled) {
+          statusEl.textContent = vaultState.isLocked ? '🔒 已锁定' : '🔓 已解锁';
+          statusEl.style.color = vaultState.isLocked ? 'var(--danger-color, #ef4444)' : '#22c55e';
+        } else {
+          statusEl.textContent = '未启用';
+          statusEl.style.color = 'var(--text-tertiary)';
+        }
+      }
+      
+      if (passwordSection) {
+        passwordSection.style.display = vaultConfig.enabled && vaultState.isLocked ? 'block' : 'none';
+      }
+      
+      if (setupSection) {
+        setupSection.style.display = vaultConfig.enabled ? 'none' : 'block';
+      }
+      
+      const apiKeyInputs = document.querySelectorAll('.source-api-key');
+      apiKeyInputs.forEach(input => {
+        if (vaultConfig.enabled && vaultState.isLocked) {
+          input.type = 'password';
+          input.placeholder = '🔒 已锁定，请先解锁';
+          input.disabled = true;
+        } else {
+          input.disabled = false;
+          const source = input.id.replace('-api-key', '');
+          if (weatherConfig.sources?.[source]?.apiKey?.startsWith('ENC:')) {
+            input.placeholder = '•••••••• (已加密)';
+            input.value = '';
+          }
+        }
+      });
+    }
+
+    document.addEventListener('click', resetAutoLockTimer);
+    document.addEventListener('keydown', resetAutoLockTimer);
+    document.addEventListener('mousemove', resetAutoLockTimer);
+
     function loadWeatherConfig() {
       try {
         const saved = localStorage.getItem('weatherConfig');
@@ -826,12 +1098,13 @@
     let weatherConfig = loadWeatherConfig();
 
     async function fetchFromQWeather() {
-      if (!weatherConfig.sources.qweather.enabled || !weatherConfig.sources.qweather.apiKey) {
+      const apiKey = getApiKey('qweather');
+      if (!weatherConfig.sources.qweather.enabled || !apiKey) {
         return null;
       }
       try {
         const city = encodeURIComponent(weatherConfig.city || '北京');
-        const url = `${weatherSources.qweather.url}?location=${city}&key=${weatherConfig.sources.qweather.apiKey}`;
+        const url = `${weatherSources.qweather.url}?location=${city}&key=${apiKey}`;
         const res = await fetch(url);
         const data = await res.json();
         if (data.code === '200' && data.now) {
@@ -850,12 +1123,13 @@
     }
 
     async function fetchFromOpenWeather() {
-      if (!weatherConfig.sources.openweather.enabled || !weatherConfig.sources.openweather.apiKey) {
+      const apiKey = getApiKey('openweather');
+      if (!weatherConfig.sources.openweather.enabled || !apiKey) {
         return null;
       }
       try {
         const city = encodeURIComponent(weatherConfig.city || 'Beijing');
-        const url = `${weatherSources.openweather.url}?q=${city}&appid=${weatherConfig.sources.openweather.apiKey}&units=metric&lang=zh_cn`;
+        const url = `${weatherSources.openweather.url}?q=${city}&appid=${apiKey}&units=metric&lang=zh_cn`;
         const res = await fetch(url);
         const data = await res.json();
         if (data.cod === 200) {
@@ -876,12 +1150,13 @@
     }
 
     async function fetchFromSenseTime() {
-      if (!weatherConfig.sources.sensetime.enabled || !weatherConfig.sources.sensetime.apiKey) {
+      const apiKey = getApiKey('sensetime');
+      if (!weatherConfig.sources.sensetime.enabled || !apiKey) {
         return null;
       }
       try {
         const city = encodeURIComponent(weatherConfig.city || 'beijing');
-        const url = `${weatherSources.sensetime.url}?key=${weatherConfig.sources.sensetime.apiKey}&location=${city}&language=zh-Hans`;
+        const url = `${weatherSources.sensetime.url}?key=${apiKey}&location=${city}&language=zh-Hans`;
         const res = await fetch(url);
         const data = await res.json();
         if (data.code === '200' && data.results && data.results[0].now) {
@@ -1054,6 +1329,7 @@
     }
 
     let settings = loadSettings();
+    console.log('Loaded settings:', settings);
 
     function applySettings() {
       const container = document.querySelector('.widget-container');
@@ -1080,8 +1356,9 @@
       }
       
       Object.keys(widgetConfig).forEach(widgetId => {
-        const widget = document.querySelector(`[data-widget="${widgetId}"]`);
+        const widget = document.querySelector(`.widget-container .widget[data-widget="${widgetId}"]`);
         const toggle = document.getElementById(`toggle-${widgetId}`);
+        console.log(`Applying ${widgetId}: settings=${settings[widgetId]}, widget=${!!widget}, toggle=${!!toggle}`);
         if (widget) {
           if (settings[widgetId]) {
             widget.classList.remove('hidden');
