@@ -175,13 +175,40 @@
     .weather-widget { 
       background: var(--weather-gradient);
       border: none; color: white;
-      min-height: 180px;
+      min-height: 200px;
     }
     .weather-content { display: flex; justify-content: space-between; align-items: center; }
     .weather-temp { font-size: 40px; font-weight: 300; }
     .weather-info { text-align: right; }
     .weather-city { font-size: 12px; opacity: 0.9; }
     .weather-desc { font-size: 11px; opacity: 0.8; margin-top: 3px; }
+    .weather-confidence { 
+      font-size: 11px; 
+      opacity: 0.85; 
+      margin-top: 4px;
+      font-weight: 500;
+    }
+    .weather-humidity {
+      font-size: 11px;
+      opacity: 0.75;
+      margin-top: 2px;
+    }
+    .weather-sources {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255,255,255,0.15);
+    }
+    .weather-source-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 4px 0;
+      font-size: 11px;
+      opacity: 0.85;
+    }
+    .source-name { flex: 1; opacity: 0.7; }
+    .source-temp { font-weight: 600; margin: 0 8px; }
+    .source-desc { opacity: 0.7; }
     .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
     .calendar-day {
       font-size: 12px; text-align: center; padding: 5px 2px;
@@ -486,14 +513,69 @@
       <div class="settings-section-title">天气设置</div>
       <div class="settings-input-group">
         <label class="settings-input-label" for="weather-city">城市</label>
-        <input type="text" class="settings-input" id="weather-city" placeholder="请输入城市名称" />
+        <input type="text" class="settings-input" id="weather-city" placeholder="请输入城市名称（如：北京）" />
       </div>
-      <div class="settings-input-group">
-        <label class="settings-input-label" for="weather-api-key">API Key（和风天气）</label>
-        <input type="password" class="settings-input" id="weather-api-key" placeholder="输入 API Key 后自动启用真实天气" />
+      
+      <div class="settings-section-title" style="margin-top: 16px;">数据源（启用多个提高可信度）</div>
+      
+      <div class="widget-toggle" data-source="mock" onclick="toggleWeatherSource('mock')">
+        <div class="widget-toggle-info">
+          <div class="widget-toggle-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="5"/>
+              <line x1="12" y1="1" x2="12" y2="3"/>
+              <line x1="12" y1="21" x2="12" y2="23"/>
+            </svg>
+          </div>
+          <div class="widget-toggle-name">模拟数据</div>
+        </div>
+        <div class="toggle-switch active" id="toggle-mock"></div>
       </div>
-      <div class="settings-hint">
-        前往 <a href="https://dev.qweather.com/" target="_blank">和风天气开发者平台</a> 注册获取免费 API Key
+      
+      <div class="widget-toggle" data-source="qweather" onclick="toggleWeatherSource('qweather')">
+        <div class="widget-toggle-info">
+          <div class="widget-toggle-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/>
+            </svg>
+          </div>
+          <div class="widget-toggle-name">和风天气</div>
+        </div>
+        <div class="toggle-switch" id="toggle-qweather"></div>
+      </div>
+      <input type="password" class="settings-input source-api-key" id="qweather-api-key" placeholder="和风天气 API Key" style="display: none;" />
+      
+      <div class="widget-toggle" data-source="openweather" onclick="toggleWeatherSource('openweather')">
+        <div class="widget-toggle-info">
+          <div class="widget-toggle-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/>
+            </svg>
+          </div>
+          <div class="widget-toggle-name">OpenWeather</div>
+        </div>
+        <div class="toggle-switch" id="toggle-openweather"></div>
+      </div>
+      <input type="password" class="settings-input source-api-key" id="openweather-api-key" placeholder="OpenWeather API Key" style="display: none;" />
+      
+      <div class="widget-toggle" data-source="sensetime" onclick="toggleWeatherSource('sensetime')">
+        <div class="widget-toggle-info">
+          <div class="widget-toggle-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>
+            </svg>
+          </div>
+          <div class="widget-toggle-name">心知天气</div>
+        </div>
+        <div class="toggle-switch" id="toggle-sensetime"></div>
+      </div>
+      <input type="password" class="settings-input source-api-key" id="sensetime-api-key" placeholder="心知天气 API Key" style="display: none;" />
+      
+      <div class="settings-hint" style="margin-top: 12px;">
+        启用多个数据源进行交叉验证，可信度根据各平台一致性自动计算<br/>
+        <a href="https://dev.qweather.com/" target="_blank">和风天气</a> | 
+        <a href="https://openweathermap.org/api" target="_blank">OpenWeather</a> | 
+        <a href="https://www.seniverse.com/" target="_blank">心知天气</a>
       </div>
     </div>
     <div class="settings-section">
@@ -559,6 +641,7 @@
         <div>
           <div class="weather-temp" id="weather-temp">29°</div>
           <div class="weather-city" id="weather-city">北京</div>
+          <div class="weather-confidence" id="weather-confidence">可信度 100%</div>
         </div>
         <div class="weather-info">
           <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -573,6 +656,13 @@
             <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
           </svg>
           <div class="weather-desc" id="weather-desc">多云</div>
+        </div>
+      </div>
+      <div class="weather-sources" id="weather-sources">
+        <div class="weather-source-item">
+          <span class="source-name">模拟数据</span>
+          <span class="source-temp">29°</span>
+          <span class="source-desc">多云</span>
         </div>
       </div>
     </div>
@@ -678,12 +768,29 @@
       '阴': '<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19a4.5 4.5 0 1 0 0-9h-1.8A7 7 0 1 0 4 17.5"/></svg>',
       '雨': '<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="16" y1="13" x2="16" y2="21"/><line x1="8" y1="13" x2="8" y2="21"/><line x1="12" y1="15" x2="12" y2="23"/><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/></svg>',
       '雪': '<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 17.58A5 5 0 0 0 18 8h-1.26A8 8 0 1 0 4 16.25"/><line x1="8" y1="16" x2="8.01" y2="16"/><line x1="8" y1="20" x2="8.01" y2="20"/><line x1="12" y1="18" x2="12.01" y2="18"/><line x1="12" y1="22" x2="12.01" y2="22"/><line x1="16" y1="16" x2="16.01" y2="16"/><line x1="16" y1="20" x2="16.01" y2="20"/></svg>',
+      '雷阵雨': '<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/><line x1="11" y1="12" x2="13" y2="10"/><line x1="13" y1="12" x2="11" y2="10"/><path d="M9 17l1.5-2.5 1.5 2.5M15 17l-1.5-2.5L15 12"/></svg>',
+      '雾': '<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 4a6 6 0 0 0-6 6c0 1.5 1 3 3 5s4 3.5 4 5"/><path d="M12 12a6 6 0 0 1 6-6c0 1.5-1 3-3 5s-4 3.5-4 5"/><path d="M12 20a6 6 0 0 0 6-6c0-1.5-1-3-3-5s-4-3.5-4-5"/></svg>',
+    };
+
+    const weatherSources = {
+      qweather: { name: '和风天气', url: 'https://devapi.qweather.com/v7/weather/now' },
+      openweather: { name: 'OpenWeather', url: 'https://api.openweathermap.org/data/2.5/weather' },
+      sensetime: { name: '心知天气', url: 'https://api.seniverse.com/v3/weather/now.json' },
+      mock: { name: '模拟数据', url: '' }
+    };
+
+    const descMapping = {
+      qweather: { 'Sunny': '晴', 'Partly cloudy': '多云', 'Cloudy': '阴', 'Rain': '雨', 'Snow': '雪', 'Thunderstorm': '雷阵雨', 'Fog': '雾' },
+      openweather: { 'clear sky': '晴', 'few clouds': '多云', 'scattered clouds': '多云', 'broken clouds': '多云', 'overcast clouds': '阴', 'light rain': '雨', 'rain': '雨', 'snow': '雪', 'thunderstorm': '雷阵雨', 'mist': '雾', 'fog': '雾' },
+      sensetime: { 'sunny': '晴', 'cloudy': '阴', 'overcast': '阴', 'rain': '雨', 'snow': '雪', 'thunderstorm': '雷阵雨', 'fog': '雾' }
     };
 
     let weatherData = {
       city: '北京',
       temp: 29,
       desc: '多云',
+      confidence: 100,
+      sources: [],
       lastUpdate: 0
     };
 
@@ -696,7 +803,16 @@
       } catch (e) {
         console.log('Failed to load weather config');
       }
-      return { apiKey: '', city: '北京', autoLocation: false };
+      return { 
+        city: '北京', 
+        autoLocation: false,
+        sources: {
+          qweather: { enabled: false, apiKey: '' },
+          openweather: { enabled: false, apiKey: '' },
+          sensetime: { enabled: false, apiKey: '' },
+          mock: { enabled: true }
+        }
+      };
     }
 
     function saveWeatherConfig(config) {
@@ -709,36 +825,184 @@
 
     let weatherConfig = loadWeatherConfig();
 
-    async function fetchWeather() {
-      if (!weatherConfig.apiKey) {
+    async function fetchFromQWeather() {
+      if (!weatherConfig.sources.qweather.enabled || !weatherConfig.sources.qweather.apiKey) {
         return null;
       }
       try {
         const city = encodeURIComponent(weatherConfig.city || '北京');
-        const url = `https://devapi.qweather.com/v7/weather/now?location=${city}&key=${weatherConfig.apiKey}`;
+        const url = `${weatherSources.qweather.url}?location=${city}&key=${weatherConfig.sources.qweather.apiKey}`;
         const res = await fetch(url);
         const data = await res.json();
         if (data.code === '200' && data.now) {
           return {
-            city: weatherConfig.city,
-            temp: data.now.temp,
+            source: 'qweather',
+            name: weatherSources.qweather.name,
+            temp: parseInt(data.now.temp),
             desc: data.now.text,
-            lastUpdate: Date.now()
+            humidity: parseInt(data.now.humidity)
           };
         }
       } catch (e) {
-        console.log('Weather fetch failed:', e);
+        console.log('QWeather fetch failed:', e);
       }
       return null;
+    }
+
+    async function fetchFromOpenWeather() {
+      if (!weatherConfig.sources.openweather.enabled || !weatherConfig.sources.openweather.apiKey) {
+        return null;
+      }
+      try {
+        const city = encodeURIComponent(weatherConfig.city || 'Beijing');
+        const url = `${weatherSources.openweather.url}?q=${city}&appid=${weatherConfig.sources.openweather.apiKey}&units=metric&lang=zh_cn`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.cod === 200) {
+          const desc = data.weather[0].description;
+          const mappedDesc = descMapping.openweather[desc] || desc;
+          return {
+            source: 'openweather',
+            name: weatherSources.openweather.name,
+            temp: Math.round(data.main.temp),
+            desc: mappedDesc,
+            humidity: data.main.humidity
+          };
+        }
+      } catch (e) {
+        console.log('OpenWeather fetch failed:', e);
+      }
+      return null;
+    }
+
+    async function fetchFromSenseTime() {
+      if (!weatherConfig.sources.sensetime.enabled || !weatherConfig.sources.sensetime.apiKey) {
+        return null;
+      }
+      try {
+        const city = encodeURIComponent(weatherConfig.city || 'beijing');
+        const url = `${weatherSources.sensetime.url}?key=${weatherConfig.sources.sensetime.apiKey}&location=${city}&language=zh-Hans`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.code === '200' && data.results && data.results[0].now) {
+          const desc = data.results[0].now.text;
+          const mappedDesc = descMapping.sensetime[desc] || desc;
+          return {
+            source: 'sensetime',
+            name: weatherSources.sensetime.name,
+            temp: parseInt(data.results[0].now.temperature),
+            desc: mappedDesc,
+            humidity: parseInt(data.results[0].now.humidity)
+          };
+        }
+      } catch (e) {
+        console.log('SenseTime fetch failed:', e);
+      }
+      return null;
+    }
+
+    function fetchMockData() {
+      const descs = ['晴', '多云', '阴', '雨', '多云'];
+      const temp = 25 + Math.floor(Math.random() * 8);
+      const desc = descs[Math.floor(Math.random() * descs.length)];
+      return {
+        source: 'mock',
+        name: weatherSources.mock.name,
+        temp: temp,
+        desc: desc,
+        humidity: 40 + Math.floor(Math.random() * 40)
+      };
+    }
+
+    function calculateConfidence(sources) {
+      if (sources.length === 0) return 100;
+      if (sources.length === 1) return 70;
+      
+      const descCounts = {};
+      sources.forEach(s => {
+        descCounts[s.desc] = (descCounts[s.desc] || 0) + 1;
+      });
+      
+      const maxCount = Math.max(...Object.values(descCounts));
+      const confidence = Math.round((maxCount / sources.length) * 100);
+      return confidence;
+    }
+
+    function mergeWeatherData(sources) {
+      if (sources.length === 0) {
+        return { temp: 29, desc: '多云', humidity: 50 };
+      }
+      
+      const temps = sources.map(s => s.temp);
+      const avgTemp = Math.round(temps.reduce((a, b) => a + b, 0) / temps.length);
+      
+      const descCounts = {};
+      sources.forEach(s => {
+        descCounts[s.desc] = (descCounts[s.desc] || 0) + 1;
+      });
+      const maxDesc = Object.entries(descCounts).reduce((a, b) => a[1] > b[1] ? a : b)[0];
+      
+      const hums = sources.filter(s => s.humidity).map(s => s.humidity);
+      const avgHum = hums.length ? Math.round(hums.reduce((a, b) => a + b, 0) / hums.length) : 50;
+      
+      return { temp: avgTemp, desc: maxDesc, humidity: avgHum };
+    }
+
+    async function fetchWeather() {
+      const enabledSources = Object.keys(weatherConfig.sources).filter(key => weatherConfig.sources[key].enabled);
+      const fetchers = {
+        qweather: fetchFromQWeather,
+        openweather: fetchFromOpenWeather,
+        sensetime: fetchFromSenseTime,
+        mock: fetchMockData
+      };
+      
+      const results = await Promise.all(
+        enabledSources.map(key => fetchers[key]())
+      );
+      
+      return results.filter(r => r !== null);
     }
 
     function updateWeatherUI(data) {
       document.getElementById('weather-temp').textContent = data.temp + '°';
       document.getElementById('weather-city').textContent = data.city;
       document.getElementById('weather-desc').textContent = data.desc;
+      
+      if (data.humidity !== undefined) {
+        document.getElementById('weather-humidity')?.remove();
+        const humidityEl = document.createElement('div');
+        humidityEl.id = 'weather-humidity';
+        humidityEl.className = 'weather-humidity';
+        humidityEl.textContent = `湿度 ${data.humidity}%`;
+        document.querySelector('.weather-info').appendChild(humidityEl);
+      }
+      
       const iconContainer = document.querySelector('.weather-info svg')?.parentNode;
       if (iconContainer && weatherIcons[data.desc]) {
         iconContainer.innerHTML = weatherIcons[data.desc];
+      }
+      
+      const confidenceEl = document.getElementById('weather-confidence');
+      if (confidenceEl) {
+        confidenceEl.textContent = `可信度 ${data.confidence}%`;
+        confidenceEl.style.color = data.confidence >= 80 ? '#22c55e' : data.confidence >= 50 ? '#eab308' : '#ef4444';
+      }
+      
+      const sourcesEl = document.getElementById('weather-sources');
+      if (sourcesEl) {
+        if (data.sources.length > 0) {
+          sourcesEl.innerHTML = data.sources.map(s => `
+            <div class="weather-source-item">
+              <span class="source-name">${s.name}</span>
+              <span class="source-temp">${s.temp}°</span>
+              <span class="source-desc">${s.desc}</span>
+            </div>
+          `).join('');
+          sourcesEl.style.display = 'block';
+        } else {
+          sourcesEl.style.display = 'none';
+        }
       }
     }
 
@@ -747,10 +1011,21 @@
       if (weatherData.lastUpdate && now - weatherData.lastUpdate < 30 * 60 * 1000) {
         return;
       }
-      const freshData = await fetchWeather();
-      if (freshData) {
-        weatherData = freshData;
-      }
+      
+      const sourceData = await fetchWeather();
+      const merged = mergeWeatherData(sourceData);
+      const confidence = calculateConfidence(sourceData);
+      
+      weatherData = {
+        city: weatherConfig.city,
+        temp: merged.temp,
+        desc: merged.desc,
+        humidity: merged.humidity,
+        confidence: confidence,
+        sources: sourceData,
+        lastUpdate: Date.now()
+      };
+      
       updateWeatherUI(weatherData);
     }
 
@@ -1184,7 +1459,6 @@
 
     function initWeatherSettings() {
       const cityInput = document.getElementById('weather-city');
-      const apiKeyInput = document.getElementById('weather-api-key');
       
       if (cityInput) {
         cityInput.value = weatherConfig.city || '';
@@ -1195,15 +1469,67 @@
           updateWeather();
         });
       }
-      if (apiKeyInput) {
-        apiKeyInput.value = weatherConfig.apiKey || '';
-        apiKeyInput.addEventListener('change', () => {
-          weatherConfig.apiKey = apiKeyInput.value.trim();
-          saveWeatherConfig(weatherConfig);
-          weatherData.lastUpdate = 0;
-          updateWeather();
-        });
+      
+      const sources = ['mock', 'qweather', 'openweather', 'sensetime'];
+      sources.forEach(source => {
+        const toggle = document.getElementById(`toggle-${source}`);
+        const apiKeyInput = document.getElementById(`${source}-api-key`);
+        
+        if (toggle) {
+          if (weatherConfig.sources[source]?.enabled) {
+            toggle.classList.add('active');
+          }
+        }
+        
+        if (apiKeyInput) {
+          apiKeyInput.value = weatherConfig.sources[source]?.apiKey || '';
+          apiKeyInput.style.display = weatherConfig.sources[source]?.enabled ? 'block' : 'none';
+          apiKeyInput.addEventListener('change', () => {
+            if (!weatherConfig.sources[source]) {
+              weatherConfig.sources[source] = { enabled: false, apiKey: '' };
+            }
+            weatherConfig.sources[source].apiKey = apiKeyInput.value.trim();
+            saveWeatherConfig(weatherConfig);
+            weatherData.lastUpdate = 0;
+            updateWeather();
+          });
+        }
+      });
+    }
+
+    function toggleWeatherSource(source) {
+      const toggle = document.getElementById(`toggle-${source}`);
+      const apiKeyInput = document.getElementById(`${source}-api-key`);
+      
+      if (!toggle) return;
+      
+      if (!weatherConfig.sources[source]) {
+        weatherConfig.sources[source] = { enabled: false, apiKey: '' };
       }
+      
+      weatherConfig.sources[source].enabled = !weatherConfig.sources[source].enabled;
+      
+      if (weatherConfig.sources[source].enabled) {
+        toggle.classList.add('active');
+        if (apiKeyInput && source !== 'mock') {
+          apiKeyInput.style.display = 'block';
+        }
+      } else {
+        toggle.classList.remove('active');
+        if (apiKeyInput) {
+          apiKeyInput.style.display = 'none';
+        }
+      }
+      
+      const enabledCount = Object.values(weatherConfig.sources).filter(s => s.enabled).length;
+      if (enabledCount === 0) {
+        weatherConfig.sources.mock.enabled = true;
+        document.getElementById('toggle-mock')?.classList.add('active');
+      }
+      
+      saveWeatherConfig(weatherConfig);
+      weatherData.lastUpdate = 0;
+      updateWeather();
     }
 
     if (typeof require !== 'undefined') {
