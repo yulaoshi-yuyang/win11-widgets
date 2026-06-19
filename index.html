@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Win11 Widgets</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg-color: rgba(243, 243, 243, 0.98);
+      --text-primary: #1f1f1f;
+      --text-secondary: rgba(0,0,0,0.6);
+      --text-tertiary: rgba(0,0,0,0.5);
+      --text-muted: rgba(0,0,0,0.45);
+      --text-faint: rgba(0,0,0,0.3);
+      --card-bg: rgba(255, 255, 255, 0.95);
+      --card-border: rgba(0,0,0,0.06);
+      --card-shadow: 0 2px 8px rgba(0,0,0,0.04);
+      --card-hover-shadow: 0 12px 32px rgba(0,0,0,0.1);
+      --card-hover-border: rgba(0,0,0,0.12);
+      --accent-color: rgba(102,126,234,0.9);
+      --accent-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      --surface-bg: rgba(0,0,0,0.02);
+      --surface-hover-bg: rgba(0,0,0,0.04);
+      --surface-secondary-bg: rgba(0,0,0,0.03);
+      --surface-tertiary-bg: rgba(0,0,0,0.06);
+      --border-color: rgba(0,0,0,0.08);
+      --border-light: rgba(0,0,0,0.1);
+      --input-border: rgba(0,0,0,0.1);
+      --input-focus-border: rgba(102,126,234,0.4);
+      --placeholder-color: rgba(0,0,0,0.4);
+      --toggle-bg: rgba(0,0,0,0.15);
+      --overlay-bg: rgba(0,0,0,0.3);
+      --settings-bg: #ffffff;
+      --festival-color: #e74c3c;
+      --today-bg: rgba(102,126,234,0.9);
+      --today-text: #ffffff;
+      --weather-gradient: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+      --easing: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg-color: rgba(28, 28, 28, 0.95);
+        --text-primary: #ffffff;
+        --text-secondary: rgba(255,255,255,0.6);
+        --text-tertiary: rgba(255,255,255,0.5);
+        --text-muted: rgba(255,255,255,0.45);
+        --text-faint: rgba(255,255,255,0.3);
+        --card-bg: rgba(45, 45, 45, 0.9);
+        --card-border: rgba(255,255,255,0.08);
+        --card-shadow: 0 2px 8px rgba(0,0,0,0.3);
+        --card-hover-shadow: 0 12px 32px rgba(0,0,0,0.4);
+        --card-hover-border: rgba(255,255,255,0.15);
+        --accent-color: rgba(102,126,234,0.85);
+        --surface-bg: rgba(255,255,255,0.04);
+        --surface-hover-bg: rgba(255,255,255,0.08);
+        --surface-secondary-bg: rgba(255,255,255,0.05);
+        --surface-tertiary-bg: rgba(255,255,255,0.08);
+        --border-color: rgba(255,255,255,0.08);
+        --border-light: rgba(255,255,255,0.1);
+        --input-border: rgba(255,255,255,0.12);
+        --input-focus-border: rgba(102,126,234,0.6);
+        --placeholder-color: rgba(255,255,255,0.4);
+        --toggle-bg: rgba(255,255,255,0.2);
+        --overlay-bg: rgba(0,0,0,0.5);
+        --settings-bg: rgba(32, 32, 32, 0.98);
+        --festival-color: #ff6b6b;
+        --today-bg: rgba(102,126,234,0.85);
+        --today-text: #ffffff;
+      }
+    }
+    html {
+      width: 100%;
+      height: 100%;
+      border-radius: 28px;
+      overflow: hidden;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-color);
+      color: var(--text-primary);
+      width: 100%;
+      height: 100%;
+      min-height: 600px;
+      padding: 16px;
+      overflow: hidden;
+      border-radius: 28px;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.3s var(--easing), color 0.3s var(--easing);
+    }
+    .widget-container-wrapper {
+      flex: 1;
+      overflow-y: auto;
+      overflow-x: hidden;
+      position: relative;
+      border-radius: 20px;
+      width: 100%;
+      background: var(--bg-color);
+    }
+    .widget-container-wrapper::-webkit-scrollbar {
+      width: 0;
+      height: 0;
+      display: none;
+    }
+    .widget-container-wrapper::-webkit-scrollbar-track {
+      display: none;
+    }
+    .widget-container-wrapper::-webkit-scrollbar-thumb {
+      display: none;
+    }
+    .widget-container { 
+      display: flex; 
+      flex-direction: row; 
+      flex-wrap: wrap;
+      gap: 16px; 
+      overflow: visible;
+      width: 100%;
+      min-height: 100%;
+      padding: 8px;
+      align-content: flex-start;
+      justify-content: flex-start;
+    }
+    .widget-container::-webkit-scrollbar { 
+      width: 0;
+      height: 0;
+      display: none;
+    }
+    .widget-container::-webkit-scrollbar-track {
+      display: none;
+    }
+    .widget-container::-webkit-scrollbar-thumb {
+      display: none;
+    }
+    .widget {
+      background: var(--card-bg);
+      border-radius: 16px;
+      padding: 20px;
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--card-border);
+      box-shadow: var(--card-shadow);
+      flex-shrink: 1;
+      flex-grow: 1;
+      min-width: 300px;
+      width: calc(50% - 8px);
+      max-width: 100%;
+      min-height: 280px;
+      max-height: none;
+      transition: transform 0.25s var(--easing), 
+                  box-shadow 0.25s var(--easing), 
+                  border-color 0.2s ease,
+                  opacity 0.3s ease,
+                  background 0.3s var(--easing);
+      cursor: pointer;
+    }
+    .widget:hover {
+      transform: translateY(-3px) scale(1.01);
+      box-shadow: var(--card-hover-shadow);
+      border-color: var(--card-hover-border);
+    }
+    .widget-title {
+      font-size: 13px; font-weight: 600; color: var(--text-secondary);
+      margin-bottom: 10px; display: flex; align-items: center; gap: 7px;
+    }
+    .header { 
+      display: flex; justify-content: space-between; align-items: flex-start; 
+      margin-bottom: 12px; padding: 4px;
+    }
+    .header h1 { font-size: 20px; font-weight: 600; color: var(--text-primary); }
+    .date-time { text-align: right; }
+    .date { font-size: 12px; color: var(--text-tertiary); }
+    .time { font-size: 22px; font-weight: 600; color: var(--text-primary); }
+    .weather-widget { 
+      background: var(--weather-gradient);
+      border: none; color: white;
+      min-height: 180px;
+    }
+    .weather-content { display: flex; justify-content: space-between; align-items: center; }
+    .weather-temp { font-size: 40px; font-weight: 300; }
+    .weather-info { text-align: right; }
+    .weather-city { font-size: 12px; opacity: 0.9; }
+    .weather-desc { font-size: 11px; opacity: 0.8; margin-top: 3px; }
+    .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
+    .calendar-day {
+      font-size: 12px; text-align: center; padding: 5px 2px;
+      border-radius: 8px; cursor: pointer; transition: background 0.15s;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      min-height: 36px;
+      color: var(--text-primary);
+    }
+    .calendar-day:hover { background: var(--surface-hover-bg); }
+    .calendar-day.today { background: var(--today-bg); color: var(--today-text); }
+    .calendar-day.today .calendar-lunar { color: rgba(255,255,255,0.8); }
+    .calendar-day.today .calendar-lunar.festival { color: #ffd700; }
+    .calendar-day.other-month { color: var(--text-faint); }
+    .calendar-day.other-month .calendar-lunar { color: var(--text-faint); opacity: 0.6; }
+    .calendar-solar { font-size: 12px; font-weight: 500; line-height: 1.2; }
+    .calendar-lunar { font-size: 9px; opacity: 0.6; line-height: 1.2; margin-top: 2px; color: var(--text-tertiary); }
+    .calendar-lunar.festival { color: var(--festival-color); opacity: 1; font-weight: 500; }
+    .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .calendar-month { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+    .nav-btn {
+      width: 26px; height: 26px; border-radius: 6px;
+      background: var(--surface-tertiary-bg); border: none; cursor: pointer;
+      color: var(--text-secondary); font-size: 12px;
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s;
+    }
+    .nav-btn:hover { background: var(--surface-hover-bg); }
+    .todo-item {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px; background: var(--surface-bg);
+      border-radius: 10px; margin-bottom: 6px;
+      transition: background 0.15s;
+    }
+    .todo-item:hover { background: var(--surface-hover-bg); }
+    .todo-checkbox {
+      width: 18px; height: 18px; border-radius: 50%;
+      border: 2px solid var(--toggle-bg);
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s var(--easing);
+    }
+    .todo-checkbox.checked {
+      background: var(--accent-gradient);
+      border-color: transparent;
+      transform: scale(1.05);
+    }
+    .todo-text { flex: 1; font-size: 13px; color: var(--text-primary); transition: color 0.2s ease; }
+    .todo-text.checked { text-decoration: line-through; color: var(--text-muted); }
+    .todo-drag-handle {
+      color: var(--text-tertiary);
+      cursor: grab;
+      display: flex;
+      align-items: center;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .todo-item:hover .todo-drag-handle { opacity: 1; }
+    .todo-drag-handle:active { cursor: grabbing; }
+    .todo-delete {
+      background: none; border: none;
+      color: var(--text-tertiary);
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 4px;
+      opacity: 0;
+      transition: opacity 0.2s, color 0.2s, background 0.2s;
+      display: flex;
+      align-items: center;
+    }
+    .todo-item:hover .todo-delete { opacity: 1; }
+    .todo-delete:hover { color: var(--danger-color, #ef4444); background: var(--surface-hover-bg); }
+    .todo-item.dragging {
+      opacity: 0.4;
+      transform: scale(0.98);
+    }
+    .todo-item.drag-over {
+      border-top: 2px solid var(--accent-color);
+    }
+    .todo-input {
+      width: 100%; padding: 10px 12px;
+      background: var(--surface-secondary-bg); border: 1px solid var(--input-border);
+      border-radius: 8px; color: var(--text-primary); font-size: 13px;
+      margin-bottom: 10px; outline: none;
+      transition: border-color 0.2s ease, background 0.3s var(--easing);
+    }
+    .todo-input:focus { outline: none; border-color: var(--input-focus-border); }
+    .todo-input::placeholder { color: var(--placeholder-color); }
+    .system-info { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .system-item {
+      text-align: center; padding: 16px 12px;
+      background: var(--surface-bg); border-radius: 12px;
+      transition: transform 0.2s var(--easing);
+    }
+    .system-item:hover { transform: translateY(-2px); }
+    .system-icon { margin-bottom: 8px; opacity: 0.7; transition: opacity 0.2s ease; }
+    .system-item:hover .system-icon { opacity: 1; }
+    .system-value { font-size: 18px; font-weight: 600; color: var(--text-primary); transition: color 0.3s var(--easing); }
+    .system-label { font-size: 11px; color: var(--text-tertiary); margin-top: 2px; }
+    
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+    .settings-btn {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      background: var(--surface-tertiary-bg);
+      border: none;
+      cursor: pointer;
+      color: var(--text-secondary);
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s var(--easing);
+    }
+    .settings-btn:hover { background: var(--surface-hover-bg); transform: rotate(45deg); }
+    .settings-panel {
+      position: fixed;
+      top: 0; right: -100%;
+      width: 320px; height: 100%;
+      background: var(--settings-bg);
+      backdrop-filter: blur(30px);
+      border-left: 1px solid var(--border-color);
+      box-shadow: -8px 0 32px var(--card-shadow);
+      transition: right 0.3s var(--easing);
+      z-index: 1000;
+      padding: 20px;
+      overflow-y: auto;
+    }
+    .settings-panel.open { right: 0; }
+    .settings-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 20px; padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    .settings-title { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+    .close-btn {
+      width: 28px; height: 28px;
+      border-radius: 6px;
+      background: var(--surface-tertiary-bg);
+      border: none;
+      cursor: pointer;
+      color: var(--text-secondary);
+      display: flex; align-items: center; justify-content: center;
+      transition: background 0.15s;
+    }
+    .close-btn:hover { background: var(--surface-hover-bg); }
+    .settings-section { margin-bottom: 20px; }
+    .settings-section-title {
+      font-size: 12px; font-weight: 600; color: var(--text-tertiary);
+      margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .widget-toggle {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 12px 14px;
+      background: var(--surface-secondary-bg);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      transition: background 0.15s, transform 0.15s ease;
+    }
+    .widget-toggle:hover { background: var(--surface-hover-bg); transform: translateX(2px); }
+    .widget-toggle-info { display: flex; align-items: center; gap: 10px; }
+    .widget-toggle-icon {
+      width: 28px; height: 28px;
+      border-radius: 6px;
+      background: var(--surface-tertiary-bg);
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-secondary);
+    }
+    .widget-toggle-name { font-size: 13px; color: var(--text-primary); font-weight: 500; }
+    .toggle-switch {
+      width: 40px; height: 22px;
+      border-radius: 11px;
+      background: var(--toggle-bg);
+      position: relative;
+      transition: background 0.2s var(--easing);
+    }
+    .toggle-switch.active { background: var(--accent-color); }
+    .toggle-switch::after {
+      content: '';
+      position: absolute;
+      top: 2px; left: 2px;
+      width: 18px; height: 18px;
+      border-radius: 50%;
+      background: white;
+      transition: transform 0.2s var(--easing);
+      box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+    }
+    .toggle-switch.active::after { transform: translateX(18px); }
+    
+    .settings-input-group { margin-bottom: 10px; }
+    .settings-input-label {
+      font-size: 12px; color: var(--text-secondary);
+      margin-bottom: 6px; display: block;
+    }
+    .settings-input {
+      width: 100%; padding: 10px 12px;
+      background: var(--surface-secondary-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-size: 13px;
+      outline: none;
+      box-sizing: border-box;
+      transition: border-color 0.2s, background 0.2s;
+    }
+    .settings-input:focus {
+      border-color: var(--accent-color);
+      background: var(--card-bg);
+    }
+    .settings-input::placeholder { color: var(--text-tertiary); }
+    
+    .settings-hint {
+      font-size: 11px; color: var(--text-tertiary);
+      margin-top: 4px; line-height: 1.5;
+    }
+    .settings-hint a { color: var(--accent-color); text-decoration: none; }
+    .widget.hidden { display: none !important; }
+    
+    .widget-container.compact {
+      flex-direction: column;
+      flex-wrap: nowrap;
+      overflow-x: hidden;
+      overflow-y: auto;
+    }
+    .widget-container.compact > .widget {
+      min-width: 100%;
+      width: 100%;
+      min-height: 140px;
+      max-height: none;
+      flex-shrink: 0;
+      flex-grow: 0;
+    }
+    .widget-container.compact > .weather-widget { min-height: 140px; }
+    
+    .widget {
+      opacity: 0;
+      transform: translateY(20px);
+      animation: widgetEnter 0.5s var(--easing) forwards;
+    }
+    .widget:nth-child(1) { animation-delay: 0.05s; }
+    .widget:nth-child(2) { animation-delay: 0.12s; }
+    .widget:nth-child(3) { animation-delay: 0.19s; }
+    .widget:nth-child(4) { animation-delay: 0.26s; }
+    
+    @keyframes widgetEnter {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .overlay {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: var(--overlay-bg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s var(--easing);
+      z-index: 999;
+    }
+    .overlay.show { opacity: 1; pointer-events: auto; }
+  </style>
+</head>
+<body>
+  <div class="header">
+      <h1 id="greeting">下午好</h1>
+      <div class="header-actions">
+        <div class="date-time">
+          <div class="date" id="date">6月18日 星期四</div>
+          <div class="time" id="time">17:37</div>
+        </div>
+        <button class="settings-btn" onclick="toggleSettings()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+  <div class="overlay" id="overlay" onclick="toggleSettings()"></div>
+  <div class="settings-panel" id="settings-panel">
+    <div class="settings-header">
+      <div class="settings-title">设置</div>
+      <button class="close-btn" onclick="toggleSettings()">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="18" y1="6" x2="6" y2="18"/>
+          <line x1="6" y1="6" x2="18" y2="18"/>
+        </svg>
+      </button>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-title">显示设置</div>
+      <div class="widget-toggle" onclick="toggleCompact()">
+        <div class="widget-toggle-info">
+          <div class="widget-toggle-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="7" rx="1"/>
+              <rect x="3" y="14" width="18" height="7" rx="1"/>
+            </svg>
+          </div>
+          <div class="widget-toggle-name">紧凑布局</div>
+        </div>
+        <div class="toggle-switch" id="toggle-compact"></div>
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-title">天气设置</div>
+      <div class="settings-input-group">
+        <label class="settings-input-label" for="weather-city">城市</label>
+        <input type="text" class="settings-input" id="weather-city" placeholder="请输入城市名称" />
+      </div>
+      <div class="settings-input-group">
+        <label class="settings-input-label" for="weather-api-key">API Key（和风天气）</label>
+        <input type="password" class="settings-input" id="weather-api-key" placeholder="输入 API Key 后自动启用真实天气" />
+      </div>
+      <div class="settings-hint">
+        前往 <a href="https://dev.qweather.com/" target="_blank">和风天气开发者平台</a> 注册获取免费 API Key
+      </div>
+    </div>
+    <div class="settings-section">
+      <div class="settings-section-title">组件管理</div>
+      <div class="widget-toggle" data-widget="weather" onclick="toggleWidget('weather')">
+        <div class="widget-toggle-info">
+          <div class="widget-toggle-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="5"/>
+              <line x1="12" y1="1" x2="12" y2="3"/>
+              <line x1="12" y1="21" x2="12" y2="23"/>
+            </svg>
+          </div>
+          <div class="widget-toggle-name">天气</div>
+        </div>
+        <div class="toggle-switch active" id="toggle-weather"></div>
+      </div>
+      <div class="widget-toggle" data-widget="calendar" onclick="toggleWidget('calendar')">
+        <div class="widget-toggle-info">
+          <div class="widget-toggle-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+              <line x1="16" y1="2" x2="16" y2="6"/>
+              <line x1="8" y1="2" x2="8" y2="6"/>
+            </svg>
+          </div>
+          <div class="widget-toggle-name">日历</div>
+        </div>
+        <div class="toggle-switch active" id="toggle-calendar"></div>
+      </div>
+      <div class="widget-toggle" data-widget="todo" onclick="toggleWidget('todo')">
+        <div class="widget-toggle-info">
+          <div class="widget-toggle-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10"/>
+              <polyline points="22,12 18,12 15,15 9,9 6,12"/>
+            </svg>
+          </div>
+          <div class="widget-toggle-name">待办事项</div>
+        </div>
+        <div class="toggle-switch active" id="toggle-todo"></div>
+      </div>
+      <div class="widget-toggle" data-widget="system" onclick="toggleWidget('system')">
+        <div class="widget-toggle-info">
+          <div class="widget-toggle-icon">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="4" y="4" width="16" height="16" rx="2" ry="2"/>
+              <rect x="9" y="9" width="6" height="6"/>
+            </svg>
+          </div>
+          <div class="widget-toggle-name">系统状态</div>
+        </div>
+        <div class="toggle-switch active" id="toggle-system"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="widget-container-wrapper">
+    <div class="widget-container">
+    
+    <div class="widget weather-widget" data-widget="weather">
+      <div class="weather-content">
+        <div>
+          <div class="weather-temp" id="weather-temp">29°</div>
+          <div class="weather-city" id="weather-city">北京</div>
+        </div>
+        <div class="weather-info">
+          <svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/>
+            <line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <div class="weather-desc" id="weather-desc">多云</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="widget" data-widget="todo">
+      <div class="widget-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10"/>
+          <polyline points="22,12 18,12 15,15 9,9 6,12"/>
+        </svg>
+        <span>待办事项</span>
+      </div>
+      <input type="text" class="todo-input" id="todo-input" placeholder="添加新任务..." onkeyup="addTodo(event)">
+      <div id="todo-list"></div>
+    </div>
+
+    <div class="widget" data-widget="calendar">
+      <div class="widget-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+          <line x1="16" y1="2" x2="16" y2="6"/>
+          <line x1="8" y1="2" x2="8" y2="6"/>
+          <line x1="3" y1="10" x2="21" y2="10"/>
+        </svg>
+        <span>日历</span>
+      </div>
+      <div class="calendar-header">
+        <button class="nav-btn" onclick="prevMonth()">&#8249;</button>
+        <div class="calendar-month" id="calendar-month">2026年 6月</div>
+        <button class="nav-btn" onclick="nextMonth()">&#8250;</button>
+      </div>
+      <div class="calendar-grid" id="calendar-grid"></div>
+    </div>
+
+    <div class="widget" data-widget="system">
+      <div class="widget-title">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="4" width="16" height="16" rx="2" ry="2"/>
+          <rect x="9" y="9" width="6" height="6"/>
+          <line x1="9" y1="1" x2="9" y2="4"/>
+          <line x1="15" y1="1" x2="15" y2="4"/>
+          <line x1="1" y1="9" x2="4" y2="9"/>
+          <line x1="20" y1="9" x2="23" y2="9"/>
+          <line x1="1" y1="15" x2="4" y2="15"/>
+          <line x1="20" y1="15" x2="23" y2="15"/>
+        </svg>
+        <span>系统状态</span>
+      </div>
+      <div class="system-info">
+        <div class="system-item">
+          <svg class="system-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="4" y="4" width="16" height="16" rx="2" ry="2"/>
+            <rect x="9" y="9" width="6" height="6"/>
+            <line x1="9" y1="1" x2="9" y2="4"/>
+            <line x1="15" y1="1" x2="15" y2="4"/>
+          </svg>
+          <div class="system-value" id="cpu">28%</div>
+          <div class="system-label">CPU</div>
+        </div>
+        <div class="system-item">
+          <svg class="system-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M22 10h-6a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-4a2 2 0 0 0-2-2z"/>
+            <path d="M14 10V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-4"/>
+            <line x1="16" y1="6" x2="16" y2="10"/>
+            <line x1="8" y1="6" x2="8" y2="10"/>
+          </svg>
+          <div class="system-value" id="memory">45%</div>
+          <div class="system-label">内存</div>
+        </div>
+        <div class="system-item">
+          <svg class="system-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/>
+            <path d="M9.6 4.6A2 2 0 1 1 11 8H2"/>
+            <path d="M12.6 19.4A2 2 0 1 0 14 16H2"/>
+          </svg>
+          <div class="system-value" id="network">Connected</div>
+          <div class="system-label">网络</div>
+        </div>
+        <div class="system-item">
+          <svg class="system-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="6" width="20" height="14" rx="2"/>
+            <path d="M6 6V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2"/>
+          </svg>
+          <div class="system-value" id="battery">92%</div>
+          <div class="system-label">电量</div>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+
+  <script>
+    const widgetConfig = {
+      weather: { name: '天气', default: true },
+      calendar: { name: '日历', default: true },
+      todo: { name: '待办事项', default: true },
+      system: { name: '系统状态', default: true },
+    };
+
+    const weatherIcons = {
+      '晴': '<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>',
+      '多云': '<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 10h-1.26A8 8 0 1 0 9 20h9a5 5 0 0 0 0-10z"/></svg>',
+      '阴': '<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17.5 19a4.5 4.5 0 1 0 0-9h-1.8A7 7 0 1 0 4 17.5"/></svg>',
+      '雨': '<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="16" y1="13" x2="16" y2="21"/><line x1="8" y1="13" x2="8" y2="21"/><line x1="12" y1="15" x2="12" y2="23"/><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/></svg>',
+      '雪': '<svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 17.58A5 5 0 0 0 18 8h-1.26A8 8 0 1 0 4 16.25"/><line x1="8" y1="16" x2="8.01" y2="16"/><line x1="8" y1="20" x2="8.01" y2="20"/><line x1="12" y1="18" x2="12.01" y2="18"/><line x1="12" y1="22" x2="12.01" y2="22"/><line x1="16" y1="16" x2="16.01" y2="16"/><line x1="16" y1="20" x2="16.01" y2="20"/></svg>',
+    };
+
+    let weatherData = {
+      city: '北京',
+      temp: 29,
+      desc: '多云',
+      lastUpdate: 0
+    };
+
+    function loadWeatherConfig() {
+      try {
+        const saved = localStorage.getItem('weatherConfig');
+        if (saved) {
+          return JSON.parse(saved);
+        }
+      } catch (e) {
+        console.log('Failed to load weather config');
+      }
+      return { apiKey: '', city: '北京', autoLocation: false };
+    }
+
+    function saveWeatherConfig(config) {
+      try {
+        localStorage.setItem('weatherConfig', JSON.stringify(config));
+      } catch (e) {
+        console.log('Failed to save weather config');
+      }
+    }
+
+    let weatherConfig = loadWeatherConfig();
+
+    async function fetchWeather() {
+      if (!weatherConfig.apiKey) {
+        return null;
+      }
+      try {
+        const city = encodeURIComponent(weatherConfig.city || '北京');
+        const url = `https://devapi.qweather.com/v7/weather/now?location=${city}&key=${weatherConfig.apiKey}`;
+        const res = await fetch(url);
+        const data = await res.json();
+        if (data.code === '200' && data.now) {
+          return {
+            city: weatherConfig.city,
+            temp: data.now.temp,
+            desc: data.now.text,
+            lastUpdate: Date.now()
+          };
+        }
+      } catch (e) {
+        console.log('Weather fetch failed:', e);
+      }
+      return null;
+    }
+
+    function updateWeatherUI(data) {
+      document.getElementById('weather-temp').textContent = data.temp + '°';
+      document.getElementById('weather-city').textContent = data.city;
+      document.getElementById('weather-desc').textContent = data.desc;
+      const iconContainer = document.querySelector('.weather-info svg')?.parentNode;
+      if (iconContainer && weatherIcons[data.desc]) {
+        iconContainer.innerHTML = weatherIcons[data.desc];
+      }
+    }
+
+    async function updateWeather() {
+      const now = Date.now();
+      if (weatherData.lastUpdate && now - weatherData.lastUpdate < 30 * 60 * 1000) {
+        return;
+      }
+      const freshData = await fetchWeather();
+      if (freshData) {
+        weatherData = freshData;
+      }
+      updateWeatherUI(weatherData);
+    }
+
+    function loadSettings() {
+      try {
+        const saved = localStorage.getItem('widgetSettings');
+        if (saved) {
+          return JSON.parse(saved);
+        }
+      } catch (e) {
+        console.log('Failed to load settings');
+      }
+      const defaults = { compact: false };
+      Object.keys(widgetConfig).forEach(key => {
+        defaults[key] = widgetConfig[key].default;
+      });
+      return defaults;
+    }
+
+    function saveSettings(settings) {
+      try {
+        localStorage.setItem('widgetSettings', JSON.stringify(settings));
+      } catch (e) {
+        console.log('Failed to save settings');
+      }
+    }
+
+    let settings = loadSettings();
+
+    function applySettings() {
+      const container = document.querySelector('.widget-container');
+      const compactToggle = document.getElementById('toggle-compact');
+      
+      if (container) {
+        if (settings.compact) {
+          container.classList.add('compact');
+        } else {
+          container.classList.remove('compact');
+        }
+      }
+      if (compactToggle) {
+        if (settings.compact) {
+          compactToggle.classList.add('active');
+        } else {
+          compactToggle.classList.remove('active');
+        }
+      }
+      
+      if (typeof require !== 'undefined') {
+        const { ipcRenderer } = require('electron');
+        ipcRenderer.send('set-compact-mode', settings.compact);
+      }
+      
+      Object.keys(widgetConfig).forEach(widgetId => {
+        const widget = document.querySelector(`[data-widget="${widgetId}"]`);
+        const toggle = document.getElementById(`toggle-${widgetId}`);
+        if (widget) {
+          if (settings[widgetId]) {
+            widget.classList.remove('hidden');
+          } else {
+            widget.classList.add('hidden');
+          }
+        }
+        if (toggle) {
+          if (settings[widgetId]) {
+            toggle.classList.add('active');
+          } else {
+            toggle.classList.remove('active');
+          }
+        }
+      });
+    }
+
+    function toggleCompact() {
+      settings.compact = !settings.compact;
+      saveSettings(settings);
+      applySettings();
+    }
+
+    function toggleWidget(widgetId) {
+      if (settings[widgetId] !== undefined) {
+        settings[widgetId] = !settings[widgetId];
+        saveSettings(settings);
+        applySettings();
+      }
+    }
+
+    function toggleSettings() {
+      const panel = document.getElementById('settings-panel');
+      const overlay = document.getElementById('overlay');
+      panel.classList.toggle('open');
+      overlay.classList.toggle('show');
+    }
+
+    let currentDate = new Date();
+    let todos = loadTodos();
+
+    function loadTodos() {
+      try {
+        const saved = localStorage.getItem('todos');
+        if (saved) {
+          return JSON.parse(saved);
+        }
+      } catch (e) {
+        console.log('Failed to load todos');
+      }
+      return [
+        { id: 1, text: "完成项目文档", checked: false },
+        { id: 2, text: "回复邮件", checked: true },
+        { id: 3, text: "准备会议资料", checked: false },
+      ];
+    }
+
+    function saveTodos() {
+      try {
+        localStorage.setItem('todos', JSON.stringify(todos));
+      } catch (e) {
+        console.log('Failed to save todos');
+      }
+    }
+
+    function updateDateTime() {
+      const now = new Date();
+      const weekdays = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
+      const hour = now.getHours();
+      let greeting = "下午好";
+      if (hour < 6) greeting = "夜深了";
+      else if (hour < 9) greeting = "早上好";
+      else if (hour < 12) greeting = "上午好";
+      else if (hour < 14) greeting = "中午好";
+      else if (hour < 18) greeting = "下午好";
+      else if (hour < 22) greeting = "晚上好";
+      document.getElementById("greeting").textContent = greeting;
+      document.getElementById("date").textContent = `${now.getMonth() + 1}月${now.getDate()}日 ${weekdays[now.getDay()]}`;
+      document.getElementById("time").textContent = now.toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit" });
+    }
+
+    const lunarInfo = [
+      0x04bd8,0x04ae0,0x0a570,0x054d5,0x0d260,0x0d950,0x16554,0x056a0,0x09ad0,0x055d2,
+      0x04ae0,0x0a5b6,0x0a4d0,0x0d250,0x1d255,0x0b540,0x0d6a0,0x0ada2,0x095b0,0x14977,
+      0x04970,0x0a4b0,0x0b4b5,0x06a50,0x06d40,0x1ab54,0x02b60,0x09570,0x052f2,0x04970,
+      0x06566,0x0d4a0,0x0ea50,0x06e95,0x05ad0,0x02b60,0x186e3,0x092e0,0x1c8d7,0x0c950,
+      0x0d4a0,0x1d8a6,0x0b550,0x056a0,0x1a5b4,0x025d0,0x092d0,0x0d2b2,0x0a950,0x0b557,
+      0x06ca0,0x0b550,0x15355,0x04da0,0x0a5d0,0x14573,0x052d0,0x0a9a8,0x0e950,0x06aa0,
+      0x0aea6,0x0ab50,0x04b60,0x0aae4,0x0a570,0x05260,0x0f263,0x0d950,0x05b57,0x056a0,
+      0x096d0,0x04dd5,0x04ad0,0x0a4d0,0x0d4d4,0x0d250,0x0d558,0x0b540,0x0b5a0,0x195a6,
+      0x095b0,0x049b0,0x0a974,0x0a4b0,0x0b27a,0x06a50,0x06d40,0x0af46,0x0ab60,0x09570,
+      0x04af5,0x04970,0x064b0,0x074a3,0x0ea50,0x06b58,0x055c0,0x0ab60,0x096d5,0x092e0,
+      0x0c960,0x0d954,0x0d4a0,0x0da50,0x07552,0x056a0,0x0abb7,0x025d0,0x092d0,0x0cab5,
+      0x0a950,0x0b4a0,0x0baa4,0x0ad50,0x055d9,0x04ba0,0x0a5b0,0x15176,0x052b0,0x0a930,
+      0x07954,0x06aa0,0x0ad50,0x05b52,0x04b60,0x0a6e6,0x0a4e0,0x0d260,0x0ea65,0x0d530,
+      0x05aa0,0x076a3,0x096d0,0x04afb,0x04ad0,0x0a4d0,0x1d0b6,0x0d250,0x0d520,0x0dd45,
+      0x0b5a0,0x056d0,0x055b2,0x049b0,0x0a577,0x0a4b0,0x0aa50,0x1b255,0x06d20,0x0ada0
+    ];
+
+    const lunarMonths = ["正","二","三","四","五","六","七","八","九","十","冬","腊"];
+    const lunarDays = ["初一","初二","初三","初四","初五","初六","初七","初八","初九","初十",
+                       "十一","十二","十三","十四","十五","十六","十七","十八","十九","二十",
+                       "廿一","廿二","廿三","廿四","廿五","廿六","廿七","廿八","廿九","三十"];
+
+    const solarFestivals = {
+      "1-1": "元旦", "2-14": "情人节", "3-8": "妇女节", "3-12": "植树节",
+      "4-1": "愚人节", "5-1": "劳动节", "5-4": "青年节", "6-1": "儿童节",
+      "7-1": "建党节", "8-1": "建军节", "9-10": "教师节", "10-1": "国庆节",
+      "12-25": "圣诞节"
+    };
+
+    const lunarFestivals = {
+      "1-1": "春节", "1-15": "元宵", "2-2": "龙抬头", "5-5": "端午",
+      "7-7": "七夕", "7-15": "中元", "8-15": "中秋", "9-9": "重阳",
+      "12-8": "腊八", "12-23": "小年"
+    };
+
+    function getLunarYearDays(year) {
+      let sum = 348;
+      for (let i = 0x8000; i > 0x8; i >>= 1) {
+        sum += (lunarInfo[year - 1900] & i) ? 1 : 0;
+      }
+      return sum + getLeapDays(year);
+    }
+
+    function getLeapMonth(year) {
+      return lunarInfo[year - 1900] & 0xf;
+    }
+
+    function getLeapDays(year) {
+      if (getLeapMonth(year)) {
+        return (lunarInfo[year - 1900] & 0x10000) ? 30 : 29;
+      }
+      return 0;
+    }
+
+    function getLunarMonthDays(year, month) {
+      return (lunarInfo[year - 1900] & (0x10000 >> month)) ? 30 : 29;
+    }
+
+    function solarToLunar(year, month, day) {
+      if (year < 1900 || year > 2099) return null;
+      const baseDate = new Date(1900, 0, 31);
+      const objDate = new Date(year, month - 1, day);
+      let offset = Math.floor((objDate - baseDate) / 86400000);
+      
+      let lunarYear = 1900;
+      let temp = 0;
+      for (; lunarYear < 2100 && offset > 0; lunarYear++) {
+        temp = getLunarYearDays(lunarYear);
+        offset -= temp;
+      }
+      if (offset < 0) {
+        offset += temp;
+        lunarYear--;
+      }
+      
+      const leap = getLeapMonth(lunarYear);
+      let isLeap = false;
+      let lunarMonth = 1;
+      for (; lunarMonth < 13 && offset > 0; lunarMonth++) {
+        if (leap > 0 && lunarMonth === (leap + 1) && !isLeap) {
+          --lunarMonth;
+          isLeap = true;
+          temp = getLeapDays(lunarYear);
+        } else {
+          temp = getLunarMonthDays(lunarYear, lunarMonth);
+        }
+        if (isLeap && lunarMonth === (leap + 1)) isLeap = false;
+        offset -= temp;
+      }
+      if (offset === 0 && leap > 0 && lunarMonth === leap + 1) {
+        if (isLeap) {
+          isLeap = false;
+        } else {
+          isLeap = true;
+          --lunarMonth;
+        }
+      }
+      if (offset < 0) {
+        offset += temp;
+        --lunarMonth;
+      }
+      
+      const lunarDay = offset + 1;
+      return { year: lunarYear, month: lunarMonth, day: lunarDay, isLeap };
+    }
+
+    function getLunarDayStr(lunar) {
+      if (!lunar) return "";
+      if (lunar.day === 1) {
+        return (lunar.isLeap ? "闰" : "") + lunarMonths[lunar.month - 1] + "月";
+      }
+      return lunarDays[lunar.day - 1];
+    }
+
+    function getFestival(year, month, day, lunar) {
+      const solarKey = `${month}-${day}`;
+      if (solarFestivals[solarKey]) return solarFestivals[solarKey];
+      if (lunar && !lunar.isLeap) {
+        const lunarKey = `${lunar.month}-${lunar.day}`;
+        if (lunarFestivals[lunarKey]) return lunarFestivals[lunarKey];
+      }
+      return null;
+    }
+
+    function renderCalendar() {
+      const year = currentDate.getFullYear();
+      const month = currentDate.getMonth();
+      const today = new Date();
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const daysInPrevMonth = new Date(year, month, 0).getDate();
+      const monthNames = ["一月", "二月", "三月", "四月", "五月", "六月", "七月", "八月", "九月", "十月", "十一月", "十二月"];
+      const weekDays = ["日", "一", "二", "三", "四", "五", "六"];
+      
+      document.getElementById("calendar-month").textContent = `${year}年 ${monthNames[month]}`;
+      let html = weekDays.map(d => `<div style="font-size:10px;color:rgba(0,0,0,0.45);padding:5px 3px;text-align:center">${d}</div>`).join("");
+      
+      function renderDay(y, m, d, isOther) {
+        const lunar = solarToLunar(y, m, d);
+        const lunarStr = getLunarDayStr(lunar);
+        const festival = getFestival(y, m, d, lunar);
+        const isToday = d === today.getDate() && m === today.getMonth() + 1 && y === today.getFullYear();
+        const displayText = festival || lunarStr;
+        const isFestival = !!festival;
+        return `<div class="calendar-day ${isOther ? "other-month" : ""} ${isToday ? "today" : ""}">
+          <div class="calendar-solar">${d}</div>
+          <div class="calendar-lunar ${isFestival ? "festival" : ""}">${displayText}</div>
+        </div>`;
+      }
+      
+      const prevMonth = month === 0 ? 12 : month;
+      const prevYear = month === 0 ? year - 1 : year;
+      for (let i = firstDay - 1; i >= 0; i--) {
+        html += renderDay(prevYear, prevMonth, daysInPrevMonth - i, true);
+      }
+      for (let i = 1; i <= daysInMonth; i++) {
+        html += renderDay(year, month + 1, i, false);
+      }
+      const remaining = 42 - (firstDay + daysInMonth);
+      const nextMonth = month === 11 ? 1 : month + 2;
+      const nextYear = month === 11 ? year + 1 : year;
+      for (let i = 1; i <= remaining; i++) {
+        html += renderDay(nextYear, nextMonth, i, true);
+      }
+      document.getElementById("calendar-grid").innerHTML = html;
+    }
+
+    function prevMonth() {
+      currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() - 1, 1);
+      renderCalendar();
+    }
+
+    function nextMonth() {
+      currentDate = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 1);
+      renderCalendar();
+    }
+
+    function renderTodos() {
+      const html = todos.map((todo, index) => `
+        <div class="todo-item" draggable="true" data-index="${index}">
+          <div class="todo-drag-handle">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="9" cy="5" r="1"/><circle cx="15" cy="5" r="1"/>
+              <circle cx="9" cy="12" r="1"/><circle cx="15" cy="12" r="1"/>
+              <circle cx="9" cy="19" r="1"/><circle cx="15" cy="19" r="1"/>
+            </svg>
+          </div>
+          <div class="todo-checkbox ${todo.checked ? "checked" : ""}" onclick="toggleTodo(${todo.id})">
+            ${todo.checked ? "<span style='font-size:10px;color:white'>+</span>" : ""}
+          </div>
+          <span class="todo-text ${todo.checked ? "checked" : ""}">${todo.text}</span>
+          <button class="todo-delete" onclick="deleteTodo(${todo.id})" title="删除">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6l-2 14a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2L5 6"/>
+            </svg>
+          </button>
+        </div>
+      `).join("");
+      document.getElementById("todo-list").innerHTML = html;
+      initTodoDrag();
+    }
+
+    function toggleTodo(id) {
+      todos = todos.map(t => t.id === id ? { ...t, checked: !t.checked } : t);
+      saveTodos();
+      renderTodos();
+    }
+
+    function deleteTodo(id) {
+      todos = todos.filter(t => t.id !== id);
+      saveTodos();
+      renderTodos();
+    }
+
+    let dragIndex = null;
+
+    function initTodoDrag() {
+      const items = document.querySelectorAll('.todo-item');
+      items.forEach(item => {
+        item.addEventListener('dragstart', (e) => {
+          dragIndex = parseInt(item.dataset.index);
+          item.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        item.addEventListener('dragend', () => {
+          item.classList.remove('dragging');
+          document.querySelectorAll('.todo-item').forEach(i => i.classList.remove('drag-over'));
+          dragIndex = null;
+        });
+        item.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          const idx = parseInt(item.dataset.index);
+          if (idx !== dragIndex) {
+            item.classList.add('drag-over');
+          }
+        });
+        item.addEventListener('dragleave', () => {
+          item.classList.remove('drag-over');
+        });
+        item.addEventListener('drop', (e) => {
+          e.preventDefault();
+          const dropIndex = parseInt(item.dataset.index);
+          if (dragIndex !== null && dragIndex !== dropIndex) {
+            const [moved] = todos.splice(dragIndex, 1);
+            todos.splice(dropIndex, 0, moved);
+            saveTodos();
+            renderTodos();
+          }
+        });
+      });
+    }
+
+    function addTodo(e) {
+      if (e.key === "Enter") {
+        const input = document.getElementById("todo-input");
+        if (input.value.trim()) {
+          todos.push({ id: Date.now(), text: input.value.trim(), checked: false });
+          input.value = "";
+          saveTodos();
+          renderTodos();
+        }
+      }
+    }
+
+    function updateSystemInfo(data) {
+      if (data.cpu !== undefined) {
+        document.getElementById("cpu").textContent = data.cpu + "%";
+      }
+      if (data.memory) {
+        document.getElementById("memory").textContent = data.memory.percent + "%";
+        document.getElementById("memory").title = `${data.memory.usedGB}GB / ${data.memory.totalGB}GB`;
+      }
+      if (data.network !== undefined) {
+        document.getElementById("network").textContent = data.network;
+      }
+    }
+
+    function initBattery() {
+      if (navigator.getBattery) {
+        navigator.getBattery().then(battery => {
+          function updateBattery() {
+            document.getElementById("battery").textContent = Math.round(battery.level * 100) + "%";
+            document.getElementById("battery").title = battery.charging ? "充电中" : "未充电";
+          }
+          updateBattery();
+          battery.addEventListener('levelchange', updateBattery);
+          battery.addEventListener('chargingchange', updateBattery);
+        });
+      }
+    }
+
+    function initWeatherSettings() {
+      const cityInput = document.getElementById('weather-city');
+      const apiKeyInput = document.getElementById('weather-api-key');
+      
+      if (cityInput) {
+        cityInput.value = weatherConfig.city || '';
+        cityInput.addEventListener('change', () => {
+          weatherConfig.city = cityInput.value.trim() || '北京';
+          saveWeatherConfig(weatherConfig);
+          weatherData.lastUpdate = 0;
+          updateWeather();
+        });
+      }
+      if (apiKeyInput) {
+        apiKeyInput.value = weatherConfig.apiKey || '';
+        apiKeyInput.addEventListener('change', () => {
+          weatherConfig.apiKey = apiKeyInput.value.trim();
+          saveWeatherConfig(weatherConfig);
+          weatherData.lastUpdate = 0;
+          updateWeather();
+        });
+      }
+    }
+
+    if (typeof require !== 'undefined') {
+      const { ipcRenderer } = require('electron');
+      ipcRenderer.on('system-info-update', (event, data) => {
+        updateSystemInfo(data);
+      });
+    }
+
+    updateDateTime();
+    renderCalendar();
+    renderTodos();
+    initBattery();
+    applySettings();
+    initWeatherSettings();
+    updateWeather();
+
+    let dateTimeTimer = setInterval(updateDateTime, 1000);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        clearInterval(dateTimeTimer);
+      } else {
+        updateDateTime();
+        dateTimeTimer = setInterval(updateDateTime, 1000);
+      }
+    });
+  </script>
+</body>
+</html>

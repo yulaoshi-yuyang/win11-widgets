@@ -1,0 +1,31 @@
+{
+  "name": "win11-widgets",
+  "version": "1.0.0",
+  "description": "Custom Windows 11 Widgets",
+  "main": "electron/main.js",
+  "scripts": {
+    "start": "electron .",
+    "package": "electron-builder"
+  },
+  "dependencies": {
+    "electron": "^28.2.0"
+  },
+  "devDependencies": {
+    "electron-builder": "^24.9.1"
+  },
+  "build": {
+    "appId": "com.example.win11widgets",
+    "productName": "Win11 Widgets",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "js/**/*",
+      "index.html"
+    ],
+    "win": {
+      "target": "nsis"
+    }
+  }
+}
