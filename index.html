@@ -640,7 +640,7 @@
       <div class="weather-content">
         <div>
           <div class="weather-temp" id="weather-temp">29°</div>
-          <div class="weather-city" id="weather-city">北京</div>
+          <div class="weather-city" id="weather-city-name">北京</div>
           <div class="weather-confidence" id="weather-confidence">可信度 100%</div>
         </div>
         <div class="weather-info">
@@ -966,7 +966,7 @@
 
     function updateWeatherUI(data) {
       document.getElementById('weather-temp').textContent = data.temp + '°';
-      document.getElementById('weather-city').textContent = data.city;
+      document.getElementById('weather-city-name').textContent = data.city;
       document.getElementById('weather-desc').textContent = data.desc;
       
       if (data.humidity !== undefined) {
@@ -1462,11 +1462,23 @@
       
       if (cityInput) {
         cityInput.value = weatherConfig.city || '';
-        cityInput.addEventListener('change', () => {
-          weatherConfig.city = cityInput.value.trim() || '北京';
-          saveWeatherConfig(weatherConfig);
-          weatherData.lastUpdate = 0;
-          updateWeather();
+        let cityTimer = null;
+        cityInput.addEventListener('input', () => {
+          clearTimeout(cityTimer);
+          cityTimer = setTimeout(() => {
+            const newCity = cityInput.value.trim() || '北京';
+            if (newCity !== weatherConfig.city) {
+              weatherConfig.city = newCity;
+              saveWeatherConfig(weatherConfig);
+              weatherData.lastUpdate = 0;
+              updateWeather();
+            }
+          }, 800);
+        });
+        cityInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            cityInput.blur();
+          }
         });
       }
       
